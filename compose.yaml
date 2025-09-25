@@ -1,0 +1,67 @@
+# Comments are provided throughout this file to help you get started.
+# If you need more help, visit the Docker Compose reference guide at
+# https://docs.docker.com/go/compose-spec-reference/
+
+# VTiger CRM requires a database, so we'll set up both the application and MySQL
+services:
+  # MySQL Database service for VTiger CRM
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: vtiger
+      MYSQL_USER: vtiger
+      MYSQL_PASSWORD: vtiger123
+      MYSQL_ROOT_PASSWORD: root123
+    volumes:
+      - db-data:/var/lib/mysql
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # VTiger CRM application service
+  server:
+    build:
+      context: .
+    ports:
+      - 8080:80
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      - DB_HOST=db
+      - DB_NAME=vtiger
+      - DB_USER=vtiger
+      - DB_PASS=vtiger123
+    volumes:
+      - vtiger-storage:/var/www/html/storage
+      - vtiger-cache:/var/www/html/cache
+      - vtiger-logs:/var/www/html/logs
+      - vtiger-user-privileges:/var/www/html/user_privileges
+
+  # phpMyAdmin for database management
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    restart: always
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+      PMA_USER: vtiger
+      PMA_PASSWORD: vtiger123
+      MYSQL_ROOT_PASSWORD: root123
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  vtiger-storage:
+  vtiger-cache:
+  vtiger-logs:
+  vtiger-user-privileges:
+
